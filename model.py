@@ -1,7 +1,7 @@
 """A small causal chess transformer trained on data/dataset.parquet.
 
 Dependencies: torch, pyarrow, python-chess.
-Train: python train.py --max-games 10000 --epochs 5
+Train: python train.py (edit the settings at the top of train.py)
 Move:  python model.py --moves e2e4 e7e5 g1f3
 Training imitates recorded moves; it does not perform search or self-play.
 """
@@ -12,9 +12,11 @@ from pathlib import Path
 
 import chess
 import torch
-from torch import nn
+import torch.nn as nn
+import torch.nn.functional as F
 
 
+# -- move vocabulary --
 # Fixed vocabulary includes every source/destination pair and all promotions.
 # PAD is ignored by the loss; BOS marks the standard initial position.
 MOVES = [a + b for a in chess.SQUARE_NAMES for b in chess.SQUARE_NAMES if a != b]
@@ -26,6 +28,7 @@ MOVE_TO_ID = {move: i for i, move in enumerate(TOKENS)}
 PAD, BOS = 0, 1
 
 
+# -- model settings --
 @dataclass
 class ModelConfig:
     context_length: int = 256
@@ -35,6 +38,7 @@ class ModelConfig:
     dropout: float = 0.1
 
 
+# -- chess transformer --
 class ChessTransformer(nn.Module):
     """Predict next UCI move from previous moves, starting at the initial board."""
 
@@ -54,14 +58,39 @@ class ChessTransformer(nn.Module):
 
     def forward(self, tokens):
         """tokens: long [batch, time]; returns logits [batch, time, vocabulary]."""
+        # B = games in the batch, T = moves, C = embedding width.
         length = tokens.size(1)
         if length < 1 or length > self.config.context_length:
             raise ValueError('Sequence length must be between 1 and context_length.')
-        positions = torch.arange(length, device=tokens.device)
-        x = self.token_embedding(tokens) + self.position_embedding(positions)
+
+        positions = torch.arange(length, device=tokens.device)  # (T,)
+        x = self.token_embedding(tokens)                       # (B, T, C)
+        x = x + self.position_embedding(positions)             # (B, T, C)
+
+        # True blocks attention: a move cannot see future moves or padding.
         causal_mask = torch.ones(length, length, device=tokens.device, dtype=torch.bool).triu(1)
-        x = self.transformer(x, mask=causal_mask, src_key_padding_mask=tokens.eq(PAD))
-        return self.head(self.norm(x))
+        padding_mask = tokens.eq(PAD)                          # (B, T)
+        x = self.transformer(x, mask=causal_mask, src_key_padding_mask=padding_mask)
+        x = self.norm(x)                                       # (B, T, C)
+        return self.head(x)                                    # (B, T, vocabulary)
+
+    def loss(self, predicted_moves, targets):
+        """Next-move cross entropy; padding tokens do not contribute."""
+        return F.cross_entropy(
+            predicted_moves.reshape(-1, len(TOKENS)),
+            targets.reshape(-1),
+            ignore_index=PAD,
+        )
+
+    @torch.inference_mode()
+    def predict(self, tokens):
+        """Return move logits with dropout disabled, restoring the previous mode."""
+        was_training = self.training
+        self.eval()
+        try:
+            return self(tokens)
+        finally:
+            self.train(was_training)
 
     @torch.inference_mode()
     def choose_move(self, board, temperature=0.0):
@@ -91,6 +120,7 @@ class ChessTransformer(nn.Module):
             self.train(was_training)
 
 
+# -- checkpoint loading and move command --
 def load_model(path, device='cpu'):
     checkpoint = torch.load(path, map_location=device, weights_only=True)
     if checkpoint['tokens'] != TOKENS:
