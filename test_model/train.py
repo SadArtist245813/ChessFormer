@@ -14,7 +14,7 @@ import torch
 import torch.nn as nn
 from torch.utils.data import DataLoader, IterableDataset
 
-from model import BOS, PAD, TOKENS, MOVE_TO_ID, ChessTransformer, ModelConfig
+from model_test.model import BOS, PAD, TOKENS, MOVE_TO_ID, ChessTransformer, ModelConfig
 
 
 # -- settings: change these here --
