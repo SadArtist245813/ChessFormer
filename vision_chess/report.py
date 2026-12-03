@@ -3,7 +3,7 @@ import json
 from pathlib import Path
 
 
-def report(output='vision_runs/main', ablations=None):
+def report(output='vision_runs/main'):
     output = Path(output)
     final = output / 'final_test.json'
     if not final.exists():
@@ -20,16 +20,8 @@ def report(output='vision_runs/main', ablations=None):
         '![Comparison](comparison.png)', '',
         '![Specialist curves](specialist/training_curves.png)', '',
         '![Generalist curves](generalist/training_curves.png)']
-    if ablations:
-        path = Path(ablations) / 'ablation_results.json'
-        if path.exists():
-            lines += ['', '## Validation-only ablations', '',
-                      '| Variant | Validation loss | Validation top-1 | Completed epochs |', '|---|---:|---:|---:|']
-            for r in json.loads(path.read_text()):
-                lines.append(f"| {r['variant']} | {r['best_validation_loss']:.4f} | {r['best_validation_accuracy']:.2%} | {r['completed_epochs']} |")
-            lines += ['', 'Interpret unequal completed-epoch counts cautiously; early stopping may finish trials at different epochs.']
     lines += ['', '## Discussion to complete', '',
-        'Explain the measured differences, data/compute limits, and whether the ablations support each design choice. Do not replace this with unsupported performance claims.']
+        'Explain the measured differences, data/compute limits, and the evidence supporting each design choice. Do not replace this with unsupported performance claims.']
     path = output / 'RESULTS.md'
     path.write_text('\n'.join(lines) + '\n')
     print(path)

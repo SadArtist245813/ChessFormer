@@ -19,13 +19,12 @@ No GPU or CUDA performance claim follows from these CPU tests.
 - The Jupyter harness was executed cell by cell with CPU/synthetic-data overrides,
   including actual training of both models, plotted images/curves, and final
   evaluation. Notebook JSON schema and all code cells were validated.
-- All five validation-only ablation variants executed successfully on the smoke data.
 - Generated training/comparison figures were visually inspected for layout.
 
 The smoke accuracies are intentionally not presented as assignment results:
 random legal moves are not a human chess benchmark. No assignment test data was
 used for development verification. The real Parquet subset, final selected
-weights, validation ablations and final comparison still require a full notebook training run.
+weights and final comparison still require a full notebook training run.
 
 Actual training throughput and final human-game performance depend on the
 notebook environment and chosen dataset size. Tests use synthetic legal games,

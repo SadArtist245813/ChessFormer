@@ -6,9 +6,9 @@
 | Purpose-built specialist | `specialist/model.py`: square patch tokens, rank/file embeddings, dynamic geometry, from/to head | Evaluate design on validation data |
 | Appropriate adapted generalist | `generalist/model.py`: pinned DINOv2-Small + query/value LoRA, task head | Train adapters on the notebook device |
 | Literature grounding | README section 4 links Chessformer, ViT, DINOv2, LoRA and optimization sources | Explain which ideas were adopted and changed |
-| Invariances / augmentation | Fixed orientation; only label-preserving color/brightness/contrast changes | Compare the validation-only no-augmentation trial |
-| Regularization | Weight decay, dropout, stochastic depth, label smoothing, early stopping | Compare no-regularization trial and train/validation gaps |
-| LR schedule | Linear warmup followed by cosine decay; plotted actual LR | Compare constant-LR validation trial |
+| Invariances / augmentation | Fixed orientation; only label-preserving color/brightness/contrast changes | Describe the label-preserving transformations |
+| Regularization | Weight decay, dropout, stochastic depth, label smoothing, early stopping | Inspect train/validation gaps |
+| LR schedule | Linear warmup followed by cosine decay; plotted actual LR | Inspect the measured learning-rate curve |
 | Validation selection | Best unsmoothed validation CE, patience-based stopping | Inspect curves; freeze choices before testing |
 | Fair comparison | Same generated dataset, metadata, mask, vocabulary and metrics | Run the final-test gate once for both selected checkpoints |
 | Curves | Actual 2x4 epoch/step panels for each model | Commit final curves after training |
@@ -18,5 +18,4 @@
 | Eight-section README | Detailed package README; generated measured `RESULTS.md` | Complete interpretation in own words using real results |
 | Optional data-efficiency study | Not part of the default bounded run | Optional 10/25/50/100% study must use the same fixed splits |
 
-No claim is made that every technique improves performance before the ablations
-are run. No email, Canvas submission, GitHub publication, or external training job was sent.
+The chosen techniques are design decisions; no separate experimental evidence of their individual benefit is claimed. No email, Canvas submission, GitHub publication, or external training job was sent.

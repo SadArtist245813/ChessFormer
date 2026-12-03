@@ -92,11 +92,7 @@ Library, graphics, data and pretrained-weight licenses remain applicable.
   label smoothing 0.05, clipping 1.0, 10% linear warmup then cosine decay to 10%
   of peak LR. Peak LR 3e-4; best validation CE checkpoint, patience 3.
 
-These are starting hypotheses, **not claimed measured improvements**. The
-validation-only ablation script compares the same control against no appearance
-augmentation, no regularization bundle, constant LR, and no dynamic geometry.
-It reports completed epochs so unequal-length trials are not mistaken for
-equal-compute evidence. Use those measurements to justify choices in the submission.
+These are design choices, not measured claims that each individual technique improves performance.
 
 ## 6. The generalist
 
@@ -127,7 +123,7 @@ detail and pretraining resolution may be sacrificed. It is a hypothesis to evalu
 **Final training results are pending. No test accuracy is fabricated.** Local synthetic
 smoke tests verify mechanics; they are not assignment performance results.
 The notebook generates `RESULTS.md` after final evaluation with measured accuracy, selected epoch, total/trainable
-parameters, training wall hours, and validation-only ablations.
+parameters and training wall hours.
 
 The notebook records each epoch's training/validation time and overall wall time,
 plus device information, parameter counts and seeds. Training stops at the chosen
@@ -144,20 +140,18 @@ whether general visual pretraining transferred to small chess sprites, data effi
 train-vs-validation gaps, illegal raw predictions, promotions and clock/context
 limitations. Neither model sees the historical plans, Elo or player style that can
 influence the human target. Losing to the foundation model is a valid outcome.
-Do not claim an ablation helped unless its validation result supports that claim.
 
 ## Run using the notebook
 
-Open **`vision_chess/vision_harness.ipynb`** and select your Python kernel.
-Use an environment with the packages in `requirements.txt`; there is no special
-hardware setup. The first generalist run downloads the pinned DINOv2 checkpoint.
+Use the separate notebooks with the packages in `requirements.txt`.
+The first generalist run needs the pinned DINOv2 weights cached or downloaded.
 
-1. Set `PROJECT_DIR` to the ChessFormer repository root and `SOURCE` to the Parquet file.
-2. Set the game count, positions per game, batch size, epochs and output paths.
-3. Run the setup, preparation and preview cells.
-4. Run the training cell: it calls the separate specialist/generalist `train()` functions.
-5. Inspect the curves and optional validation-only ablations.
-6. Fix your choices, set `RUN_FINAL_TEST=True`, and run the final comparison cell once.
+1. Open `vision_chess/specialist_harness.ipynb` and select your Python kernel.
+2. Set `DATA` to the folder containing prepared `manifest.json` and `positions.sqlite`; set epochs, batch size and output paths.
+3. Run the specialist notebook to load data, preview images, train and show metrics, curves and prediction examples.
+4. Open `vision_chess/generalist_harness.ipynb` and train the generalist separately using the same dataset and output root.
+5. Review both models' validation results, then use `vision_chess/vision_harness.ipynb` to compare saved results.
+6. After choices are fixed, set `RUN_FINAL_TEST=True` in the comparison notebook and run the final evaluation once.
 
 The notebook automatically selects CUDA if available, otherwise CPU, and defaults
 to zero data-loader workers for reliable notebook use. All model code remains in
