@@ -54,8 +54,8 @@ def finalize(data, output, device='cuda', batch_size=32, workers=2):
         'metric': 'Recorded human next-move match; common rules-based legal mask; raw accuracy also reported',
         'scope': 'Synthetic digital boards, white at bottom; no claim of real-photo recognition or Elo'}
     result_path.write_text(json.dumps(payload, indent=2))
-    import pandas as pd
-    pd.DataFrame(results).T.to_csv(output / 'comparison.csv')
+    from .tables import write_comparison
+    write_comparison(results, output / 'comparison.csv')
     from .plots import plot_comparison
     plot_comparison(results, output)
     print(json.dumps(payload, indent=2))
