@@ -1,0 +1,7 @@
+# Append these rules to the repository root .gitignore.
+vision_data/
+vision_runs/**/best.pt
+vision_runs/**/test_started.json
+# Do not ignore reports, curves or final metrics needed for the submission.
+# Include the final specialist weights and generalist adapter deliberately:
+!submission_weights/
