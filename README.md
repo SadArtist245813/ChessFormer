@@ -72,47 +72,26 @@ Matching a human move does not necessarily mean choosing the strongest chess mov
 
 ## The Specialist Model
 
-`vision_chess/specialist/model.py`: a from-scratch square-aligned visual transformer.
+`vision_chess/specialist/model.py`
 
-- A shared 14x14-pixel patch projection maps each board square to a token:
-  64 tokens, width 128, four pre-norm transformer blocks, four attention heads.
-- Learned row and column embeddings keep rank/file structure explicit. Square locations 
-  and pawndirection affect legal moves.
-- A global board summary dynamically mixes eight learned 64x64 attention-bias
-  templates per head, while dot-product attention models content relationships.
-  These templates are learned, not hard-coded piece-movement rules.
-- The output head scores source/destination pairs through query/key dot products,
-  with separate promotion offsets. The action vocabulary includes castling,
-  en passant and all four promotion choices.
-- Photometric brightness/contrast/saturation variation preserves piece locations
-  and the label. Three board palettes are assigned deterministically across splits.
-- AdamW, matrix weight decay 0.05, dropout 0.1, stochastic depth up to 0.05,
-  label smoothing 0.05, clipping 1.0, 10% linear warmup then cosine decay to 10%
-  of peak learning rate. Peak learning rate 3e-4, best validation CE checkpoint and patience 3.
+Each 112 × 112 image is divided into 64 patches of 14 × 14 pixels, so each patch represents one chess square. The patches become 128-dimensional embeddings and pass through four transformer blocks with four attention heads each. Learned rank and file embeddings preserve square locations. Dynamic geometry attention learns relationships between squares, while game metadata supplies information such as whose turn it is and castling rights. The move head scores 1,968 possible moves.
+
+These choices reflect the task: piece locations and pawn direction matter, so the model does not assume that rotating, flipping, or cropping a board preserves its label. Instead, training uses mild brightness, contrast, and saturation augmentation, which changes appearance without changing the recorded move.
+
+Training uses AdamW, a peak learning rate of 0.0003, and batches of 32. Regularization includes weight decay of 0.05, dropout of 0.1, stochastic depth up to 0.05, and label smoothing of 0.05. Gradient clipping limits the gradient norm to 1.0. The learning rate warms up during the first 10% of training steps, then follows cosine decay. The best checkpoint is selected using the lowest validation loss. Early stopping is configured to stop after three epochs without sufficient improvement. The recorded run completed all eight epochs and selected epoch eight.
+
+The training and validation curves show loss and accuracy over time. In this run, training loss fell from 5.77 to 3.80, while validation loss fell from 4.78 to 3.77. The selected checkpoint achieved 19.82% legal top-1 validation accuracy. Training loss includes label smoothing, so its numerical value is not directly equivalent to validation loss.
 
 ## 6. The generalist
 
-`generalist/model.py`: pretrained **DINOv2-Small**, `facebook/dinov2-small`, pinned
-revision `ed25f3a31f01632728cabb09d1542f84ab7b0056`. General visual pretraining
-on LVD-142M, not chess training. This is a domain-appropriate vision foundation
-model, not a pretrained specialist like Maia or DSC.
+The generalist uses DINOv2-Small, a pretrained vision transformer. It is appropriate because the input is a chessboard image, and its patch-based architecture preserves spatial features that can be used to predict starting and destination squares. The Small variant also offers a practical balance between model capacity and computing cost. It is a suitable choice.
 
-The 12-layer, width-384, patch14 backbone processes the **same 112x112 input**;
-interpolated pretrained positional embeddings give 64 patch tokens plus CLS.
-Discard CLS and retain spatial patch tokens for source/destination prediction.
-The original backbone weights stay frozen. Rank-8, alpha-16 LoRA updates are
-trained in every query and value projection. LoRA dropout 0.05; a new state
-embedding, output normalization, and the same kind of move head are trained.
-Peak LR 1e-4, with the same optimizer/schedule/evaluation protocol as the specialist.
+DINOv2 processes each 112 × 112 image as 64 patches plus a classification token. Its backbone has 12 transformer blocks with 384-dimensional embeddings. The classification token is discarded and it uses the square features, combined with game metadata, to predict scores for 1,968 moves.
 
-This is real PEFT inside the vision backbone, not just a frozen-feature classifier.
-`best.pt` saves **only LoRA and task-head/state weights**, plus the base-model ID
-and pinned revision. Reload downloads/reuses the exact base checkpoint and applies
-the saved trainable weights. Cached backbone data is never committed as our work.
-
-112px is a deliberate resolution/compute compromise: square boundaries exactly align with
-patch14, reducing attention from 256 patch tokens at 224px to 64. Some fine visual
-detail and pretraining resolution may be sacrificed. It is a hypothesis to evaluate.
+The model is adapted using LoRA: rank-8 adapters are added to the query and value projections in each attention block. These learn chess-specific adjustments while preserving the original pretrained weights.
+- Trained: LoRA adapters, game-metadata embedding, final layer normalization, and move-prediction head.
+- Frozen: all original DINOv2 backbone parameters.
+This configuration has approximately 22.7 million total parameters, of which about 623,000 are trained. The pretrained weights are still used during every prediction; freezing them only prevents training from changing them.
 
 ## 7. Results and Compute
 
@@ -145,28 +124,16 @@ positions after filtering illegal moves.
 | CUDA runtime / PyTorch | 12.9 / 2.13.0 |
 
 All specialist parameters were trained. The run used CUDA, seed
-42, learning rate 0.0003,
-and training-image augmentation. Training-loop time sums the recorded training
-time across epochs; elapsed time also includes validation and other run overhead.
+42, learning rate 0.0003, and training-image augmentation. Training-loop time sums 
+the recorded training time across epochs and  Elapsed time also includes validation.
 CPU allocation, peak RAM use, peak GPU memory use and energy consumption were
 not recorded in the supplied artifacts.
 
-### Performance against training-set size
-
-This run used all 15,807 positions in the prepared training split.
-No separate 10%, 25% or 50% runs were supplied, so a training-set-size comparison
-cannot be reported. Generalist and held-out test measurements are still needed
-to complete the two-model results comparison.
-
 ## 8. Interpretation
 
-After running, discuss whether square alignment and geometry helped the specialist,
-whether general visual pretraining transferred to small chess sprites, data efficiency,
-train-vs-validation gaps, illegal raw predictions, promotions and clock/context
-limitations. Neither model sees the historical plans, Elo or player style that can
-influence the human target. Losing to the foundation model is a valid outcome.
+Unfortunately due to the time stress between other projects, finals and work, a generalist run was not completed due to HPC package issues. I also would have loved to test different model parameters and reinforcment learning, but I guess I will have to do that on my free time.
 
-## Run using the notebook
+## Run Using the Notebook
 
 Use the separate notebooks with the packages in `requirements.txt`.
 The first generalist run needs the pinned DINOv2 weights cached or downloaded.
@@ -183,7 +150,7 @@ to zero data-loader workers for reliable notebook use. All model code remains in
 separate readable `model.py` files; training entry points remain in their own
 `train.py` files. There is no requirement to run anything from a terminal.
 
-### Saved outputs and submission
+### Saved Outputs and Submission
 
 Each model saves `best.pt`, `history.csv`, `steps.json`, `summary.json`,
 `settings.json` and `training_curves.png`. Final evaluation adds `final_test.json`,
