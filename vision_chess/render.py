@@ -1,4 +1,4 @@
-"""Render clean board screenshots; create 12 SVG-derived piece sprites once."""
+"""Renders board images from FEN strings and applies photometric augmentation for a better images."""
 from functools import lru_cache
 from io import BytesIO
 

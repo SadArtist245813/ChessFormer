@@ -1,4 +1,6 @@
-"""CSV reports and notebook tables using Python's standard library."""
+"""
+Reports tables and CSV files for vision_chess experiments.
+"""
 import csv
 from html import escape
 from numbers import Real

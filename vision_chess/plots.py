@@ -1,4 +1,4 @@
-"""Real measured curves only: epoch profiles and step diagnostics in a 2x4 layout."""
+"""Layout """
 import json
 from pathlib import Path
 import matplotlib.pyplot as plt
@@ -34,16 +34,4 @@ def plot_training(folder):
         ax.grid(alpha=.25)
     fig.suptitle(folder.name + ': image-based next-move prediction')
     fig.savefig(folder / 'training_curves.png', dpi=150)
-    plt.close(fig)
-
-
-def plot_comparison(results, output):
-    names = list(results)
-    fig, axes = plt.subplots(1, 3, figsize=(12, 3.5), constrained_layout=True)
-    for ax, metric, title in [(axes[0], 'accuracy', 'Test top-1'), (axes[1], 'top3', 'Test top-3'),
-                              (axes[2], 'train_hours', 'Training wall hours')]:
-        ax.bar(names, [results[k][metric] for k in names], color=['#4f8fdc', '#0b3d80'])
-        ax.set_title(title)
-        ax.grid(axis='y', alpha=.25)
-    fig.savefig(Path(output) / 'comparison.png', dpi=150)
     plt.close(fig)

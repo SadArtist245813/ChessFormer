@@ -1,98 +1,94 @@
-# Vision Chess: a specialist versus an adapted vision foundation model
+# Vision Chess: A Specialist Versus a Generlist
 
-## 1. Problem
+## Problem
 
-Predict the next **recorded human move** from a clean digital chessboard image,
+Predict the next recorded human move from a clean digital chessboard image, using
 plus turn, castling rights, en-passant availability, halfmove clock and repetition
-metadata. This is human behavior prediction, not engine-optimal move selection.
-The image always shows White at the bottom. This project does not recognize
-photographed boards or infer a full chess state from an arbitrary screenshot.
+metadata.
 
-## 2. Data
+This problem is worth investigating in order to see if using vision_transformers could produces results 
+of human made moves. Confirming this idea can then allow reinforcement learning to be applied.
+
+## Project files
+
+| Folders | Purpose |
+| --- | --- |
+| `vision_chess` | The contents of the specialist and generalist |
+| `vision_runs` | Model weights and statistics |
+| `chess and chess-1.11.2.dist-info` | My way of allowing the hpc to understand the python chess package |
+| `data` | The orginal and statistics from https://github.com/angeluriot/Chess_games|
+
+| Files | Purpose |
+| --- | --- |
+| `best.py` | Model weights |
+
+## Data
 
 Source: [Angel Uriot's Chess Games](https://github.com/angeluriot/Chess_games),
-the user's existing `data/dataset.parquet`; the dataset describes an MIT license.
-Use the source README for full provenance and underlying collection credits.
-No external chess move labels or pretrained chess weights are used.
 
-Default subset: randomly choose up to 5,000 full games, sample
-up to four positions per game after 20 plies and before ply 160. The maximum is
-20,000 images before cleaning. Actual sizes are written to `manifest.json`.
-The first 20 plies are omitted to reduce opening memorization. Images are
-112x112 RGB, stored as compressed PNG blobs in one SQLite file, rather than
-millions of individual image files. Rendering is deterministic and cached once.
+The orginal dataset in the data folder was transformed to represent still close up positions of the board.
+This keeped images more consistent and processable giving less constaints of the board itself being processed.
 
-Whole-game move-list fingerprints determine fixed 80/10/10 train/validation/test
-partitions. Exact duplicate games are discarded. Positions appearing across
-partitions (same board, turn, castling, legal en-passant) are removed from **all**
-partitions. Repeated positions within a partition are deduplicated; the first
-sampled recorded target is kept. A position can admit several reasonable moves,
-so one recorded label does not capture all chess quality. Dataset fingerprint,
-sampled source row indices, cleaning counts and seed are recorded. This controls
-exact leakage, not every similarity between related opening/game positions.
+5,000 games were randomly selcted and and up to four positions from each game were sampled.
+Each position was then transfomed into a 112 × 112 color image. Each imaged had information 
+such as whose turn it is, castling rights, and which moves are legal. Exact duplicate games were
+discarded.
 
-Split labels are not supplied to the models. Neither model receives FEN piece
-placement, piece classes, engine scores, or the target in its input. The FEN is
-used only offline for rendering, state metadata, and a common rules-based legal
-move mask. Thus the primary constrained metric assumes access to a rules engine
-and true board state outside the image model. We additionally report unfiltered
-accuracy and illegal-prediction rate so that this assistance is visible.
+80/10/10 train/validation/test
 
-## 3. Metric
+## Metric
 
-Primary: legal-move-filtered top-1 recorded-move match. Secondary: legal top-3,
-unfiltered top-1, raw illegal prediction rate, and unfiltered cross entropy.
-Both models use the same 1,968-action vocabulary, images, metadata and masks.
-No legal mask depends on the recorded target. Train loss uses label smoothing;
-validation/test loss is ordinary unsmoothed CE, so the loss curves are not
-identical objectives. Train accuracy is online with dropout; validation is eval mode.
-This is not a win-rate or Elo benchmark. Final test is intentionally gated until
-all validation-only decisions are fixed, then both selected checkpoints are tested once.
+| Metric | Purpose |
+| --- | --- |
+| Legal top-1 accuracy (primary) | Measures how often the highest-scoring legal move matches the recorded human move. |
+| Legal top-3 accuracy | Measures how often the recorded move appears among the top three legal predictions. |
+| Raw accuracy | Measures accuracy without filtering illegal moves. |
+| Illegal prediction rate | Measures how often the unfiltered prediction is illegal. |
+| Loss | Guides training and selects the best checkpoint using validation loss. |
+| Training time | Measures how long each model takes to train. |
+| Parameter count | Shows model size and the number of weights being trained. |
 
-## 4. Work that influenced the approach
+Together, they show prediction quality, reliance on filtering, and computational cost. 
+Matching a human move does not necessarily mean choosing the strongest chess move.
+
+
+## Work That Influenced The approach
 
 - [Chessformer, Monroe et al., ICLR 2026](https://arxiv.org/abs/2605.19091):
   square tokens, board-conditioned geometric attention biases and source/destination
-  policy structure. Our visual embeddings and simplified pooled template generator
-  are **inspired by**, not an exact reproduction of, this architecture. We do not
-  include the paper's value head, Elo inputs, or seven-board history.
+  policy structure. The visual embeddings and simplified pooled template generator
+  are inspired by, not an exact reproduction of, this architecture. The paper's value head, 
+  Elo inputs, or seven-board history.
 - [Vision Transformer](https://arxiv.org/abs/2010.11929): image patch embeddings and attention.
 - [DINOv2](https://arxiv.org/abs/2304.07193): a general visual foundation model;
   [official model card](https://github.com/facebookresearch/dinov2/blob/main/MODEL_CARD.md).
 - [LoRA](https://arxiv.org/abs/2106.09685): low-rank updates of frozen matrices.
-  The small `LoRALinear` is our explicit implementation of W(x) + alpha/r B(A(x));
-  it is not copied from PEFT. A is Kaiming initialized, B starts at zero.
+  The small `LoRALinear` a explicit implementation of W(x) + alpha/r B(A(x)).It is not copied from PEFT. 
+  A is Kaiming initialized, B starts at zero.
 - [Decoupled weight decay](https://arxiv.org/abs/1711.05101),
   [stochastic depth](https://arxiv.org/abs/1603.09382), warmup/cosine schedules.
-- Piece graphics and chess rules come from [python-chess](https://python-chess.readthedocs.io/),
-  rendered using [resvg-py](https://pypi.org/project/resvg-py/), not hand-labeled screenshots.
+- Piece graphics and chess rules come from [python-chess](https://python-chess.readthedocs.io/), and
+  rendered using [resvg-py](https://pypi.org/project/resvg-py/).
 
-Implementation assistance: OpenAI Codex generated and tested this pipeline with
-the project owner. Review the code, retain attribution, and be able to explain it.
-Library, graphics, data and pretrained-weight licenses remain applicable.
+## The Specialist Model
 
-## 5. The specialist model
-
-`specialist/model.py`: a from-scratch square-aligned visual transformer.
+`vision_chess/specialist/model.py`: a from-scratch square-aligned visual transformer.
 
 - A shared 14x14-pixel patch projection maps each board square to a token:
   64 tokens, width 128, four pre-norm transformer blocks, four attention heads.
-- Learned row and column embeddings keep rank/file structure explicit. Arbitrary
-  translation/rotation invariance is inappropriate: square locations and pawn
-  direction affect legal moves. No crops, flips, rotations, MixUp or CutMix.
+- Learned row and column embeddings keep rank/file structure explicit. Square locations 
+  and pawndirection affect legal moves.
 - A global board summary dynamically mixes eight learned 64x64 attention-bias
   templates per head, while dot-product attention models content relationships.
   These templates are learned, not hard-coded piece-movement rules.
-- The output head scores source/destination pairs via query/key dot products,
+- The output head scores source/destination pairs through query/key dot products,
   with separate promotion offsets. The action vocabulary includes castling,
   en passant and all four promotion choices.
 - Photometric brightness/contrast/saturation variation preserves piece locations
   and the label. Three board palettes are assigned deterministically across splits.
 - AdamW, matrix weight decay 0.05, dropout 0.1, stochastic depth up to 0.05,
   label smoothing 0.05, clipping 1.0, 10% linear warmup then cosine decay to 10%
-  of peak LR. Peak LR 3e-4; best validation CE checkpoint, patience 3.
-
-These are design choices, not measured claims that each individual technique improves performance.
+  of peak learning rate. Peak learning rate 3e-4, best validation CE checkpoint and patience 3.
 
 ## 6. The generalist
 
@@ -118,20 +114,49 @@ the saved trainable weights. Cached backbone data is never committed as our work
 patch14, reducing attention from 256 patch tokens at 224px to 64. Some fine visual
 detail and pretraining resolution may be sacrificed. It is a hypothesis to evaluate.
 
-## 7. Results and compute
+## 7. Results and Compute
 
-**Final training results are pending. No test accuracy is fabricated.** Local synthetic
-smoke tests verify mechanics; they are not assignment performance results.
-The notebook generates `RESULTS.md` after final evaluation with measured accuracy, selected epoch, total/trainable
-parameters and training wall hours.
+Resualts shown in vision_runs/run
 
-The notebook records each epoch's training/validation time and overall wall time,
-plus device information, parameter counts and seeds. Training stops at the chosen
-epoch count or by validation-based early stopping. There are no scheduler scripts,
-hardware-specific environment installers, benchmarks, or enforced wall-time cutoffs.
-Use the editable game count, positions per game and epochs to control the workload.
-Actual runtime depends on the notebook's selected device; a 12-hour completion
-time cannot be guaranteed without measuring that environment.
+| Metric | Specialist |
+| --- | --- | --- |
+| Validation positions | 1,877 |
+| Legal top-1 accuracy (primary) | 19.82% |
+| Legal top-3 accuracy | 38.52% |
+| Raw top-1 accuracy | 14.86% |
+| Raw illegal prediction rate | 30.21% |
+| Validation cross-entropy loss | 3.7729 |
+
+The specialist matched the recorded human move in about one in five validation
+positions after filtering illegal moves.
+
+### Parameters Trained and Compute Used
+
+| Measurement | Specialist |
+| --- | --- | --- |
+| Trainable parameters | 1,047,476 |
+| Completed epochs | 8 |
+| Selected checkpoint epoch | 8 |
+| Batch size | 32 |
+| Training samples | 15,807 |
+| Total training-loop time | 541.17 seconds (9.02 minutes) |
+| Total elapsed run time | 592.69 seconds (9.88 minutes) |
+| Reported GPU | NVIDIA A100-PCIE-40GB |
+| CUDA runtime / PyTorch | 12.9 / 2.13.0 |
+
+All specialist parameters were trained. The run used CUDA, seed
+42, learning rate 0.0003,
+and training-image augmentation. Training-loop time sums the recorded training
+time across epochs; elapsed time also includes validation and other run overhead.
+CPU allocation, peak RAM use, peak GPU memory use and energy consumption were
+not recorded in the supplied artifacts.
+
+### Performance against training-set size
+
+This run used all 15,807 positions in the prepared training split.
+No separate 10%, 25% or 50% runs were supplied, so a training-set-size comparison
+cannot be reported. Generalist and held-out test measurements are still needed
+to complete the two-model results comparison.
 
 ## 8. Interpretation
 

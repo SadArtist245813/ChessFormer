@@ -1,4 +1,4 @@
-"""Read identical rendered images and state metadata for both models."""
+"""Load Dataset"""
 from io import BytesIO
 import json
 from pathlib import Path
