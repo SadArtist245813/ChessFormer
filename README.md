@@ -2,12 +2,9 @@
 
 ## Problem
 
-Predict the next recorded human move from a clean digital chessboard image, using
-plus turn, castling rights, en-passant availability, halfmove clock and repetition
-metadata.
+Predict the next recorded human move from a clean digital chessboard image, using plus turn, castling rights, en-passant availability, halfmove clock and repetition metadata.
 
-This problem is worth investigating in order to see if using vision_transformers could produces results 
-of human made moves. Confirming this idea can then allow reinforcement learning to be applied.
+This problem is worth investigating in order to see if using vision_transformers could produces results of human made moves. Confirming this idea can then allow reinforcement learning to be applied.
 
 ## Project files
 
@@ -20,19 +17,22 @@ of human made moves. Confirming this idea can then allow reinforcement learning 
 
 | Files | Purpose |
 | --- | --- |
-| `best.py` | Model weights |
+| `best.py` | Specialist weights |
+| `vision_chess\specialist_harness.ipynb` | Specialist harness for running model |
+| `vision_chess\generalist_harness.ipynb` | Generalist harness running model |
+| `vision_chess/specialist/model.py` | Specialist Model |
+| `vision_chess/Generalist/model.py` | Generalist Model |
+| `vision_chess/positions.sqlite` | The actual examples. |
+| `vision_chess/manifest.json` | Information describing the dataset. |
+
 
 ## Data
 
 Source: [Angel Uriot's Chess Games](https://github.com/angeluriot/Chess_games),
 
-The orginal dataset in the data folder was transformed to represent still close up positions of the board.
-This keeped images more consistent and processable giving less constaints of the board itself being processed.
+The orginal dataset in the data folder was transformed to represent still close up positions of the board. This keeped images more consistent and processable giving less constaints of the board itself being processed.
 
-5,000 games were randomly selcted and and up to four positions from each game were sampled.
-Each position was then transfomed into a 112 × 112 color image. Each imaged had information 
-such as whose turn it is, castling rights, and which moves are legal. Exact duplicate games were
-discarded.
+5,000 games were randomly selcted and and up to four positions from each game were sampled.Each position was then transfomed into a 112 × 112 color image. Each imaged had information such as whose turn it is, castling rights, and which moves are legal. Exact duplicate games were discarded.
 
 80/10/10 train/validation/test
 
@@ -48,8 +48,7 @@ discarded.
 | Training time | Measures how long each model takes to train. |
 | Parameter count | Shows model size and the number of weights being trained. |
 
-Together, they show prediction quality, reliance on filtering, and computational cost. 
-Matching a human move does not necessarily mean choosing the strongest chess move.
+Together, they show prediction quality, reliance on filtering, and computational cost. Matching a human move does not necessarily mean choosing the strongest chess move.
 
 
 ## Work That Influenced The approach
@@ -91,14 +90,15 @@ DINOv2 processes each 112 × 112 image as 64 patches plus a classification token
 The model is adapted using LoRA: rank-8 adapters are added to the query and value projections in each attention block. These learn chess-specific adjustments while preserving the original pretrained weights.
 - Trained: LoRA adapters, game-metadata embedding, final layer normalization, and move-prediction head.
 - Frozen: all original DINOv2 backbone parameters.
+
 This configuration has approximately 22.7 million total parameters, of which about 623,000 are trained. The pretrained weights are still used during every prediction; freezing them only prevents training from changing them.
 
 ## 7. Results and Compute
 
-Resualts shown in vision_runs/run
+Resualts shown in vision_runs/run.
 
 | Metric | Specialist |
-| --- | --- | --- |
+| --- | --- |
 | Validation positions | 1,877 |
 | Legal top-1 accuracy (primary) | 19.82% |
 | Legal top-3 accuracy | 38.52% |
@@ -106,13 +106,12 @@ Resualts shown in vision_runs/run
 | Raw illegal prediction rate | 30.21% |
 | Validation cross-entropy loss | 3.7729 |
 
-The specialist matched the recorded human move in about one in five validation
-positions after filtering illegal moves.
+The specialist matched the recorded human move in about one in five validation positions after filtering illegal moves.
 
 ### Parameters Trained and Compute Used
 
 | Measurement | Specialist |
-| --- | --- | --- |
+| --- | --- |
 | Trainable parameters | 1,047,476 |
 | Completed epochs | 8 |
 | Selected checkpoint epoch | 8 |
@@ -123,11 +122,7 @@ positions after filtering illegal moves.
 | Reported GPU | NVIDIA A100-PCIE-40GB |
 | CUDA runtime / PyTorch | 12.9 / 2.13.0 |
 
-All specialist parameters were trained. The run used CUDA, seed
-42, learning rate 0.0003, and training-image augmentation. Training-loop time sums 
-the recorded training time across epochs and  Elapsed time also includes validation.
-CPU allocation, peak RAM use, peak GPU memory use and energy consumption were
-not recorded in the supplied artifacts.
+All specialist parameters were trained. The run used CUDA, seed 42, learning rate 0.0003, and training-image augmentation. Training-loop time sums the recorded training time across epochs and  Elapsed time also includes validation. CPU allocation, peak RAM use, peak GPU memory use and energy consumption were not recorded in the supplied artifacts.
 
 ## 8. Interpretation
 
@@ -145,24 +140,10 @@ The first generalist run needs the pinned DINOv2 weights cached or downloaded.
 5. Review both models' validation results, then use `vision_chess/vision_harness.ipynb` to compare saved results.
 6. After choices are fixed, set `RUN_FINAL_TEST=True` in the comparison notebook and run the final evaluation once.
 
-The notebook automatically selects CUDA if available, otherwise CPU, and defaults
-to zero data-loader workers for reliable notebook use. All model code remains in
-separate readable `model.py` files; training entry points remain in their own
-`train.py` files. There is no requirement to run anything from a terminal.
+The notebook automatically selects CUDA if available, otherwise CPU, and defaults to zero data-loader workers for reliable notebook use. All model code remains in separate readable `model.py` files; training entry points remain in their own `train.py` files. There is no requirement to run anything from a terminal.
 
-### Saved Outputs and Submission
+## Commands
 
-Each model saves `best.pt`, `history.csv`, `steps.json`, `summary.json`,
-`settings.json` and `training_curves.png`. Final evaluation adds `final_test.json`,
-`comparison.csv`, `comparison.png` and `RESULTS.md`. The specialist checkpoint
-contains full weights; the generalist contains only LoRA and task weights.
+Install git@github.com:SadArtist245813/ChessFormer.git
 
-Weights retain `config/model/tokens/epoch` fields in a versioned vision format.
-Configuration and auxiliary metadata are JSON strings inside the `.pt` file for
-portable safe loading; `read_checkpoint()` decodes them. Load using
-`vision_chess.engine.load_weights`, not the old move-history loader.
-
-Commit source, notebook, README, final curves, measured reports and selected weights.
-Use Git LFS for any file above GitHub's 100 MB limit. Do not commit generated image
-datasets, downloaded foundation-model caches, or virtual environments. Complete
-the results interpretation in your own words and submit the repository URL.
+Train, and Evalute: They are in the respective harnesses.
