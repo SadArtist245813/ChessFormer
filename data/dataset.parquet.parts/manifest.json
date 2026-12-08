@@ -1,0 +1,43 @@
+{
+  "format": "exact-file-parts-v1",
+  "original_file": "dataset.parquet",
+  "bytes": 7311146737,
+  "sha256": "b041545683043ff7ce8717b8385a4257e8236f6240616aaa082aed5fdae2277e",
+  "parts": [
+    {
+      "file": "part-0001.part",
+      "bytes": 1073741824,
+      "sha256": "250215394131451ec592bee6f07401e01cc986634326352a87b29937a20bcb30"
+    },
+    {
+      "file": "part-0002.part",
+      "bytes": 1073741824,
+      "sha256": "0369609b6ed9f8245a37b98505e4c386d9c266ad5abd43768d8db3dbff84f4d7"
+    },
+    {
+      "file": "part-0003.part",
+      "bytes": 1073741824,
+      "sha256": "a9591ef3e50ca124c398427b831ca455bdfd23518959c3d9c8e958e386921af3"
+    },
+    {
+      "file": "part-0004.part",
+      "bytes": 1073741824,
+      "sha256": "8dddb8869c64c174716a9fef5c46ad6028a8e07dfcdc627bd9f8fc5b9a476b19"
+    },
+    {
+      "file": "part-0005.part",
+      "bytes": 1073741824,
+      "sha256": "50db25c99ea173da52dd0d80f36c15f6fad467853b5c6d458db789c4487228e1"
+    },
+    {
+      "file": "part-0006.part",
+      "bytes": 1073741824,
+      "sha256": "671944b8461ed2436e33e0faeab18e656c3c6864f05938db7ff4c7364348e6fe"
+    },
+    {
+      "file": "part-0007.part",
+      "bytes": 868695793,
+      "sha256": "d544290daaefd5c956e7ccfb907a02052a26b6865370c9358ae232c5d036e4be"
+    }
+  ]
+}

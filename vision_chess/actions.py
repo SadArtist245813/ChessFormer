@@ -1,4 +1,4 @@
-"""Shared UCI action vocabulary and chess-state metadata; no piece labels as inputs."""
+"""Shared UCI action vocabulary and chess-state metadata."""
 import chess
 import torch
 

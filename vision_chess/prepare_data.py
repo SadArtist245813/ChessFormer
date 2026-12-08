@@ -1,7 +1,4 @@
-"""Make a bounded, leakage-audited image dataset from moves_uci Parquet games.
-
-Called by the dataset preparation cell in vision_harness.ipynb.
-"""
+"""Make a bounded, leakage-audited image dataset from moves_uci Parquet games."""
 import hashlib
 from io import BytesIO
 import json

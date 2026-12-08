@@ -22,8 +22,9 @@ This problem is worth investigating in order to see if using vision_transformers
 | `vision_chess\generalist_harness.ipynb` | Generalist harness running model |
 | `vision_chess/specialist/model.py` | Specialist Model |
 | `vision_chess/Generalist/model.py` | Generalist Model |
-| `vision_chess/positions.sqlite` | The actual examples. |
-| `vision_chess/manifest.json` | Information describing the dataset. |
+| `vision_chess/specialist/engine.py` | Traing config like file for both models |
+| `vision_chess/positions.sqlite` | The images used for training |
+| `vision_chess/manifest.json` | Information related to the positions.sqlite |
 
 
 ## Data
@@ -126,7 +127,9 @@ All specialist parameters were trained. The run used CUDA, seed 42, learning rat
 
 ## 8. Interpretation
 
-Unfortunately due to the time stress between other projects, finals and work, a generalist run was not completed due to HPC package issues. I also would have loved to test different model parameters and reinforcment learning, but I guess I will have to do that on my free time.
+The Specialist is not the greatest. It does not learn the data very well.
+
+Unfortunately due to the time stress between other projects, finals and work, a generalist run was not completed due to HPC package issues. I also would have loved to test different model parameters and reinforcment learning. Free time experiment!
 
 ## Run Using the Notebook
 
@@ -144,6 +147,8 @@ The notebook automatically selects CUDA if available, otherwise CPU, and default
 
 ## Commands
 
-Install git@github.com:SadArtist245813/ChessFormer.git
+Install: git clone git@github.com:SadArtist245813/ChessFormer.git
 
-Train, and Evalute: They are in the respective harnesses.
+Train, and Evalute: They are in their respective harnesses.
+
+Activating the weights should be as simple as running boxes 1, 2, and 3 with 5b in vision_chess/specialist_harness.py. Make sure the weights are in the correct folder.

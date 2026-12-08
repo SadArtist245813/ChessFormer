@@ -1,4 +1,4 @@
-"""Shared fair training/evaluation engine; model-specific train.py files stay small."""
+"""Shared fair training/evaluation engine. Model-specific train.py files stay small."""
 import csv
 from dataclasses import asdict, dataclass
 import json
